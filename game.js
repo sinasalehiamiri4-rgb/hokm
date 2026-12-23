@@ -1,5 +1,5 @@
 const S=['♠','♥','♣','♦'],N=['😎 شما','🤖 حریف راست','🤝 یار شما','👾 حریف چپ'],R={11:'J',12:'Q',13:'K',14:'A'};
-const $=i=>document.getElementById(i),sleep=t=>new Promise(r=>setTimeout(r,t));
+const $=i=>document.getElementById(i),sleep=t=>new Promise(r=>setTimeout(r,t*cfg.speed));
 let last=[],lastWin=0,lord=0,H=[[],[],[],[]],trump=null,trick=[],turn=-1,score=[0,0],won=[0,0],game,info='';
 const say=t=>$('msg').textContent=t,team=p=>p%2;
 const eff=c=>c.s==4?trump:c.s;
@@ -17,6 +17,7 @@ function figure(r){
   +(r==13?'<path d="M36 66q2 24 14 26 12-2 14-26-14 10-28 0z" fill="#7b5a3a"/>':'<path d="M44 69q6 5 12 0" fill="none" stroke="#8d1f2d" stroke-width="2"/>');
 }
 function art(c){
+ if(FACES[c.s+'-'+c.r])return `<img src="${FACES[c.s+'-'+c.r]}" alt="${R[c.r]}${S[c.s]}">`;
  if(c.s==4)return `<svg viewBox="0 0 100 140">${figure(0)}${txt(50,111,16,'JOKER','style="fill:#fff"')}${txt(11,14,20,'★')}${txt(89,126,20,'★')}</svg>`;
  const r=R[c.r]||c.r,s=S[c.s]+'\uFE0E',corner=txt(11,13,19,r)+txt(11,31,17,s);
  let mid=c.r==14?txt(50,72,62,s):c.r>10?figure(c.r)+txt(50,107,22,s,'style="fill:#fff"'):PIPS[c.r].split(' ').map(p=>txt({a:31,b:50,c:69}[p[0]],16+p.slice(1)*15.5-8,21,s)).join('');
@@ -31,24 +32,30 @@ function draw(pick,legal,sel=[]){
  for(let p=0;p<4;p++){let e=$('p'+p),k=team(p),n=won[k];e.textContent=`${N[p]} (${H[p].length})`;e.classList.toggle('turn',p==turn);
   if(n&&p==pileSeat(k)){let d=document.createElement('div');d.className='pile';d.innerHTML='<i></i>'.repeat(n)+`<b>${k?'تیم حریف':'تیم ما'}: ${n} دست</b>`;e.append(d)}}
  $('trick').replaceChildren(...trick.map(t=>{let e=card(t.c);e.classList.add('s'+t.p);return e}));
- $('hand').replaceChildren(...H[0].map(c=>{let e=card(c,'button');c.el=e;if(sel.includes(c))e.classList.add('sel');if(pick){e.disabled=legal&&!legal.includes(c);e.onclick=()=>pick(c)}return e}));
+ $('hand').style.setProperty('--n',Math.max(H[0].length,2));
+ $('hand').replaceChildren(...H[0].map((c,i)=>{let e=card(c,'button'),m=i-(H[0].length-1)/2,step=Math.min(4.5,52/H[0].length);
+  e.style.setProperty('--a',m*step+'deg');e.style.setProperty('--y',m*m*step*.22+'px');c.el=e;if(sel.includes(c))e.classList.add('sel');if(pick){e.disabled=legal&&!legal.includes(c);e.onclick=()=>pick(c)}return e}));
 }
 const pileSeat=k=>(lord+(k==team(lord)?2:1))%4;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let mute=false,ac;
-addEventListener('pointerdown',()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()});
+function unlock(){
+ try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
+ ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state!='running')ac.resume();
+}
+['pointerdown','touchend','click','keydown'].forEach(e=>addEventListener(e,unlock,true));
 function snap(){
  if(mute||!ac)return;
- let n=ac.sampleRate*.09|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
- for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**4;
+ let n=ac.sampleRate*.11|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.min(1,i/150)*(1-i/n)**5;
  let src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
- src.buffer=buf;f.type='bandpass';f.frequency.value=1800;f.Q.value=.6;g.gain.value=.8;
+ src.buffer=buf;f.type='bandpass';f.frequency.value=2600;f.Q.value=.8;g.gain.value=1.1;
  src.connect(f).connect(g).connect(ac.destination);src.start();
 }
 function move(el,rect,back){
  let a=el.getBoundingClientRect(),x=rect.x+rect.width/2-a.x-a.width/2,y=rect.y+rect.height/2-a.y-a.height/2;
  let far={transform:`translate(${x}px,${y}px) rotate(${back?180:-40}deg) scale(${back?.3:.8})`},mid={transform:`translate(${x/2}px,${y/2-40}px) rotateX(55deg) rotate(${back?90:-15}deg) scale(1.35)`,offset:.5};
- return el.animate(back?[{},mid,far]:[far,mid,{}],{duration:calm?1:500,easing:'ease-in-out',fill:back?'forwards':'none'}).finished;
+ return el.animate(back?[{},mid,far]:[far,mid,{}],{duration:calm?1:500*cfg.speed,easing:'ease-in-out',fill:back?'forwards':'none'}).finished;
 }
 function showLast(){
  let w=lastWin;$('lastcards').replaceChildren(...last.map(x=>{let d=document.createElement('figure');d.append(card(x.c),N[x.p]+(x.p==w?' 🏆':''));return d}));$('dlg').showModal();
@@ -56,9 +63,9 @@ function showLast(){
 function ask(opts){return new Promise(res=>$('bar').replaceChildren(...opts.map(([t,v])=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('bar').replaceChildren();res(v)};return b})))}
 const power=(c,lead)=>eff(c)==trump?100+c.r:eff(c)==lead?c.r:0;
 const best=()=>trick.reduce((a,b)=>power(b.c,eff(trick[0].c))>power(a.c,eff(trick[0].c))?b:a);
-const legal=p=>{if(!trick.length)return H[p];let f=H[p].filter(c=>eff(c)==eff(trick[0].c));return f.length?f:H[p]};
-let seen=new Set(),voids=[];
-const key=c=>c.s*100+c.r,reset=()=>{seen=new Set();voids=[0,1,2,3].map(()=>new Set())};
+const legal=p=>{if(!trick.length)return trump==null?H[p].filter(c=>c.s<4):H[p];let f=H[p].filter(c=>eff(c)==eff(trick[0].c));return f.length?f:H[p]};
+let hist=[],seen=new Set(),voids=[];
+const key=c=>c.s*100+c.r,reset=()=>{hist=[];seen=new Set();voids=[0,1,2,3].map(()=>new Set())};
 function isBoss(c,p){
  let s=eff(c),all=deck(game==shelem);
  return !all.some(x=>eff(x)==s&&x.r+(x.s==4?100:0)>c.r+(c.s==4?100:0)&&!seen.has(key(x))&&!H[p].some(y=>key(y)==key(x)));
@@ -69,6 +76,7 @@ function ai(p){
  let L=[...legal(p)].sort((a,b)=>cost(a)-cost(b));
  const cut=s=>foes.some(f=>voids[f].has(s)&&!voids[f].has(trump));
  if(!trick.length){
+  if(trump==null){let s=strong(H[p]);return H[p].filter(c=>c.s==s).sort((a,b)=>b.r-a.r)[0]}
   let sure=L.find(c=>eff(c)!=trump&&isBoss(c,p)&&!cut(eff(c)));if(sure)return sure;
   let tr=L.find(c=>eff(c)==trump&&isBoss(c,p));
   if(tr&&team(p)==team(lord)&&!foes.every(f=>voids[f].has(trump)))return tr;
@@ -100,14 +108,15 @@ async function deal(){
 async function playTrick(p){
  trick=[];
  for(let i=0;i<4;i++){turn=(p+i)%4;draw();let c;
-  if(turn==0){say('نوبت شماست');c=await new Promise(r=>draw(r,legal(0)))}else{await sleep(550);c=ai(turn)}
+  if(turn==0){say(trump==null?'اولین کارتی که بندازی حکم می‌شه':'نوبت شماست');c=await new Promise(r=>draw(r,legal(0)))}else{await sleep(550);c=ai(turn)}
   let from=(turn==0?c.el:$('p'+turn)).getBoundingClientRect();
+  if(trump==null)trump=c.s;
   H[turn].splice(H[turn].indexOf(c),1);if(trick.length&&eff(c)!=eff(trick[0].c))voids[turn].add(eff(trick[0].c));
   seen.add(key(c));trick.push({p:turn,c});draw();await move($('trick').lastChild,from);snap()}
  let w=best().p;say(team(w)?'تیم حریف این دست رو برد':'تیم ما این دست رو برد');turn=-1;await sleep(800);
  let k=team(w),to=$('p'+pileSeat(k)).getBoundingClientRect();
  await Promise.all([...$('trick').children].map(e=>move(e,to,true)));snap();
- last=trick;lastWin=w;trick=[];won[k]++;draw();return w;
+ last=trick;lastWin=w;hist.push({cards:trick,w});trick=[];won[k]++;draw();return w;
 }
 const strong=h=>[0,1,2,3].sort((a,b)=>val(h,b)-val(h,a))[0];
 const val=(h,s)=>h.filter(c=>c.s==s).reduce((v,c)=>v+10+c.r,0);
@@ -117,22 +126,22 @@ async function chooseTrump(p){
 }
 async function hokm(){
  let hakem=Math.random()*4|0;
- while(Math.max(...score)<7){
+ while(Math.max(...score)<cfg.hokm){
   let d=deck();H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];lord=hakem;turn=-1;info='';
   H[hakem]=d.splice(0,5);sort(H[hakem]);reset();say(`حاکم: ${N[hakem]}`);await deal();draw();await sleep(600);
   trump=await chooseTrump(hakem);
   for(let p=0;p<4;p++){H[p].push(...d.splice(0,13-H[p].length));sort(H[p])}
   let lead=hakem;
   while(Math.max(...won)<7){lead=await playTrick(lead)}
-  let w=won[0]==7?0:1,pts=won[1-w]?1:w==team(hakem)?2:3;score[w]+=pts;
-  say(`${pts} امتیاز برای ${w?'آنها':'ما'}`);await ask([['ادامه',1]]);
+  let w=won[0]==7?0:1,pts=won[1-w]?1:w==team(hakem)?2:3;score[w]+=pts;record(w?0:pts,w?pts:0);if(!w)party(pts>1?'🎉 کُت کردید!':'👏 این دور مال شما!');
+  say(`${pts} امتیاز برای ${w?'آنها':'ما'}`);await summary();
   if(w!=team(hakem))hakem=(hakem+1)%4;
  }
 }
 const points=c=>c.r==16?20:c.r==15?15:c.r==14||c.r==10?10:c.r==5?5:0;
 async function shelem(){
  let first=Math.random()*4|0;
- while(Math.max(...score)<1165){
+ while(Math.max(...score)<cfg.shelem){
   let d=deck(true);H=[0,1,2,3].map(()=>sort(d.splice(0,12)));trick=[];trump=null;won=[0,0];last=[];info='';turn=-1;
   let bid=95,boss=null,passed=[],p=first;reset();await deal();
   const limit=H.map(h=>{let s=strong(h);return 70+h.filter(c=>c.r==14).length*15+h.filter(c=>c.s==s).length*7+h.filter(c=>c.s==4).length*20});
@@ -150,14 +159,13 @@ async function shelem(){
     if(r=='ok')break;let i=out.indexOf(r);if(i>=0)out.splice(i,1);else if(out.length<6)out.push(r)}
   }else{let s=strong(H[boss]);out=[...H[boss]].sort((a,b)=>(a.s==s||a.s==4)-(b.s==s||b.s==4)||points(a)-points(b)||a.r-b.r).slice(0,6)}
   H[boss]=H[boss].filter(c=>!out.includes(c));
-  trump=await chooseTrump(boss);
   let got=[0,0],lead=boss;
   got[team(boss)]=5+out.reduce((v,c)=>v+points(c),0);
   while(H[0].length){lead=await playTrick(lead);let t=team(lead);got[t]+=5+last.reduce((v,x)=>v+points(x.c),0)}
   let a=team(boss),b=1-a,res;
   if(won[a]==12)res=400;else if(got[a]>=bid)res=got[a];else res=got[a]<got[b]?-2*bid:-bid;
-  score[a]+=res;score[b]+=got[b];draw();
-  say(`امتیاز این دست: ما ${a?got[b]:res}، آنها ${a?res:got[b]}`);await ask([['ادامه',1]]);
+  score[a]+=res;score[b]+=got[b];record(a?got[b]:res,a?res:got[b]);if(a?res<0:res>0)party(res==400?'🎉 شلم!':'👏 این دور مال شما!');draw();
+  say(`امتیاز این دست: ما ${a?got[b]:res}، آنها ${a?res:got[b]}`);await summary();
   first=(first+1)%4;
  }
 }
@@ -168,9 +176,8 @@ function profile(){
 try{let m=JSON.parse(localStorage.getItem('me'));if(m)setMe(...m)}catch{}
 async function menu(){
  H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];score=[0,0];turn=-1;info='';draw();say('کدام بازی؟');
- game=await ask([['حکم',hokm],['شلم',shelem],['اسم و آواتار',null]]);
- if(!game){await profile();return menu()}await game();
- say(score[0]>score[1]?'شما بازی را بردید!':'حریف بازی را برد');await ask([['بازی جدید',1]]);menu();
+ game=await home();await game();
+ finish(score[0]>score[1]);say(score[0]>score[1]?'شما بازی را بردید!':'حریف بازی را برد');await ask([['بازی جدید',1]]);menu();
 }
 menu();
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
