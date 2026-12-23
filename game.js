@@ -1,22 +1,50 @@
-const S=['♠','♥','♣','♦'],N=['شما','حریف راست','یار شما','حریف چپ'],R={11:'J',12:'Q',13:'K',14:'A'};
+const S=['♠','♥','♣','♦'],N=['😎 شما','🤖 حریف راست','🤝 یار شما','👾 حریف چپ'],R={11:'J',12:'Q',13:'K',14:'A'};
 const $=i=>document.getElementById(i),sleep=t=>new Promise(r=>setTimeout(r,t));
 let last=[],lastWin=0,lord=0,H=[[],[],[],[]],trump=null,trick=[],turn=-1,score=[0,0],won=[0,0],game,info='';
 const say=t=>$('msg').textContent=t,team=p=>p%2;
 const eff=c=>c.s==4?trump:c.s;
 const deck=(jokers)=>{let d=jokers?[{s:4,r:15},{s:4,r:16}]:[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});for(let i=d.length-1;i;i--){let j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d};
 const sort=h=>h.sort((a,b)=>b.s==4?(a.s==4?b.r-a.r:1):a.s==4?-1:a.s-b.s||b.r-a.r);
-function card(c,tag='div'){let e=document.createElement(tag);e.className='card'+((c.s<4?c.s%2:c.r==16)?' red':'');e.innerHTML=c.s==4?'<span>★</span><small>جوکر</small>':`<span>${R[c.r]||c.r}</span><span>${S[c.s]}</span>`;return e}
+const PIPS={2:'b1 b7',3:'b1 b4 b7',4:'a1 c1 a7 c7',5:'a1 c1 b4 a7 c7',6:'a1 c1 a4 c4 a7 c7',7:'a1 c1 b2.5 a4 c4 a7 c7',8:'a1 c1 b2.5 a4 c4 b5.5 a7 c7',9:'a1 c1 a3 c3 b4 a5 c5 a7 c7',10:'a1 c1 b2 a3 c3 a5 c5 b6 a7 c7'};
+const txt=(x,y,size,v,extra='')=>`<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" dominant-baseline="central" fill="currentColor" ${extra}>${v}</text>`;
+function figure(r){
+ const robe=r==13?'#8d1f2d':r==12?'#6b2f8a':r==11?'#1f5c8d':'#2c7a4b';
+ const hat=r==13?'<path d="M34 50V30l8 9 8-13 8 13 8-9v20z" fill="#e8b530" stroke="#7a5a10"/>'
+  :r==12?'<path d="M32 74Q26 36 50 38T68 74L62 56H38z" fill="#5a3418"/><path d="M38 46l4-13 8 9 8-9 4 13z" fill="#e8b530" stroke="#7a5a10"/>'
+  :r==11?'<path d="M34 50Q36 30 62 36l6 14z" fill="#2c7a4b"/><path d="M60 38q14-16 20-6-10 0-16 12z" fill="#e8b530"/>'
+  :'<path d="M34 50Q20 26 30 30q14 4 20 16 6-28 14-22 4 6-2 18 14-8 18 2-8 0-14 8z" fill="#b3202e"/><g fill="#e8b530"><circle cx="30" cy="30" r="4"/><circle cx="62" cy="24" r="4"/><circle cx="80" cy="44" r="4"/></g>';
+ return `<rect x="21" y="18" width="58" height="104" rx="5" fill="#f4e3b5" stroke="#c9a44c" stroke-width="2"/><path d="M24 121q2-42 26-42t26 42z" fill="${robe}"/><path d="M42 80l8 24 8-24z" fill="#e8b530"/><circle cx="50" cy="62" r="15" fill="#f1c7a1"/>${hat}<g fill="#222"><circle cx="44" cy="60" r="2"/><circle cx="56" cy="60" r="2"/></g>`
+  +(r==13?'<path d="M36 66q2 24 14 26 12-2 14-26-14 10-28 0z" fill="#7b5a3a"/>':'<path d="M44 69q6 5 12 0" fill="none" stroke="#8d1f2d" stroke-width="2"/>');
+}
+function art(c){
+ if(c.s==4)return `<svg viewBox="0 0 100 140">${figure(0)}${txt(50,111,16,'JOKER','style="fill:#fff"')}${txt(11,14,20,'★')}${txt(89,126,20,'★')}</svg>`;
+ const r=R[c.r]||c.r,s=S[c.s]+'\uFE0E',corner=txt(11,13,19,r)+txt(11,31,17,s);
+ let mid=c.r==14?txt(50,72,62,s):c.r>10?figure(c.r)+txt(50,107,22,s,'style="fill:#fff"'):PIPS[c.r].split(' ').map(p=>txt({a:31,b:50,c:69}[p[0]],16+p.slice(1)*15.5-8,21,s)).join('');
+ return `<svg viewBox="0 0 100 140">${mid}${corner}<g transform="rotate(180 50 70)">${corner}</g></svg>`;
+}
+function card(c,tag='div'){let e=document.createElement(tag);e.className='card'+((c.s<4?c.s%2:c.r==16)?' red':'');e.innerHTML=art(c);return e}
 function draw(pick,legal,sel=[]){
  $('us').textContent=score[0];$('them').textContent=score[1];
  $('trump').textContent=trump==null?'؟':S[trump];$('trump').className=trump%2?'red':'';
+ $('wus').textContent=`دست: ${won[0]}`;$('wthem').textContent=`دست: ${won[1]}`;
  $('info').textContent=info;$('prev').disabled=!last.length;
  for(let p=0;p<4;p++){let e=$('p'+p),k=team(p),n=won[k];e.textContent=`${N[p]} (${H[p].length})`;e.classList.toggle('turn',p==turn);
-  if(n&&p==pileSeat(k)){let d=document.createElement('div');d.className='pile';d.innerHTML='<i></i>'.repeat(n)+`<b>${n} دست</b>`;e.append(d)}}
+  if(n&&p==pileSeat(k)){let d=document.createElement('div');d.className='pile';d.innerHTML='<i></i>'.repeat(n)+`<b>${k?'تیم حریف':'تیم ما'}: ${n} دست</b>`;e.append(d)}}
  $('trick').replaceChildren(...trick.map(t=>{let e=card(t.c);e.classList.add('s'+t.p);return e}));
  $('hand').replaceChildren(...H[0].map(c=>{let e=card(c,'button');c.el=e;if(sel.includes(c))e.classList.add('sel');if(pick){e.disabled=legal&&!legal.includes(c);e.onclick=()=>pick(c)}return e}));
 }
 const pileSeat=k=>(lord+(k==team(lord)?2:1))%4;
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+let mute=false,ac;
+addEventListener('pointerdown',()=>{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()});
+function snap(){
+ if(mute||!ac)return;
+ let n=ac.sampleRate*.09|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n)**4;
+ let src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+ src.buffer=buf;f.type='bandpass';f.frequency.value=1800;f.Q.value=.6;g.gain.value=.8;
+ src.connect(f).connect(g).connect(ac.destination);src.start();
+}
 function move(el,rect,back){
  let a=el.getBoundingClientRect(),x=rect.x+rect.width/2-a.x-a.width/2,y=rect.y+rect.height/2-a.y-a.height/2;
  let far={transform:`translate(${x}px,${y}px) rotate(${back?180:-40}deg) scale(${back?.3:.8})`},mid={transform:`translate(${x/2}px,${y/2-40}px) rotateX(55deg) rotate(${back?90:-15}deg) scale(1.35)`,offset:.5};
@@ -29,22 +57,56 @@ function ask(opts){return new Promise(res=>$('bar').replaceChildren(...opts.map(
 const power=(c,lead)=>eff(c)==trump?100+c.r:eff(c)==lead?c.r:0;
 const best=()=>trick.reduce((a,b)=>power(b.c,eff(trick[0].c))>power(a.c,eff(trick[0].c))?b:a);
 const legal=p=>{if(!trick.length)return H[p];let f=H[p].filter(c=>eff(c)==eff(trick[0].c));return f.length?f:H[p]};
+let seen=new Set(),voids=[];
+const key=c=>c.s*100+c.r,reset=()=>{seen=new Set();voids=[0,1,2,3].map(()=>new Set())};
+function isBoss(c,p){
+ let s=eff(c),all=deck(game==shelem);
+ return !all.some(x=>eff(x)==s&&x.r+(x.s==4?100:0)>c.r+(c.s==4?100:0)&&!seen.has(key(x))&&!H[p].some(y=>key(y)==key(x)));
+}
 function ai(p){
- let L=[...legal(p)].sort((a,b)=>(eff(a)==trump)-(eff(b)==trump)||a.r-b.r);
- if(!trick.length)return L.find(c=>c.r==14&&eff(c)!=trump)||L[0];
- let w=best(),lead=eff(trick[0].c);
- if(team(w.p)==team(p))return L[0];
- return L.filter(c=>power(c,lead)>power(w.c,lead)).sort((a,b)=>power(a,lead)-power(b,lead))[0]||L[0];
+ const pts=c=>game==shelem?points(c):0,foes=[(p+1)%4,(p+3)%4],mate=(p+2)%4;
+ const cost=c=>(eff(c)==trump?100:0)+pts(c)*3+c.r+(isBoss(c,p)?30:0);
+ let L=[...legal(p)].sort((a,b)=>cost(a)-cost(b));
+ const cut=s=>foes.some(f=>voids[f].has(s)&&!voids[f].has(trump));
+ if(!trick.length){
+  let sure=L.find(c=>eff(c)!=trump&&isBoss(c,p)&&!cut(eff(c)));if(sure)return sure;
+  let tr=L.find(c=>eff(c)==trump&&isBoss(c,p));
+  if(tr&&team(p)==team(lord)&&!foes.every(f=>voids[f].has(trump)))return tr;
+  return L.find(c=>eff(c)!=trump&&voids[mate].has(eff(c))&&!voids[mate].has(trump)&&!pts(c))||L.find(c=>eff(c)!=trump&&!cut(eff(c))&&!pts(c))||L[0];
+ }
+ let w=best(),lead=eff(trick[0].c),last3=trick.length==3;
+ let win=L.filter(c=>power(c,lead)>power(w.c,lead));
+ if(team(w.p)==team(p)&&(last3||isBoss(w.c,p))){
+  let give=L.filter(c=>eff(c)!=trump&&pts(c)&&!isBoss(c,p)).sort((a,b)=>pts(b)-pts(a))[0];return give||L[0];
+ }
+ if(win.length){
+  if(last3)return win.sort((a,b)=>(eff(a)==trump)-(eff(b)==trump)||pts(b)-pts(a)||a.r-b.r)[0];
+  let sure=win.find(c=>isBoss(c,p));if(sure)return sure;
+  if(trick.length==2||eff(win[0])!=lead)return win[0];
+ }
+ return L[0];
+}
+async function deal(){
+ draw();if(calm)return;
+ const from=$('trick').getBoundingClientRect();
+ for(let i=0;i<12;i++){
+  let e=document.createElement('i'),to=$('p'+i%4).getBoundingClientRect();e.className='fly';
+  e.style.left=from.x+from.width/2-20+'px';e.style.top=from.y+from.height/2-28+'px';document.body.append(e);
+  e.animate([{},{transform:`translate(${to.x+to.width/2-from.x-from.width/2}px,${to.y-from.y-from.height/2}px) rotate(360deg) scale(.5)`}],{duration:350,fill:'forwards'}).finished.then(()=>e.remove());
+  snap();await sleep(80);
+ }
+ await sleep(300);
 }
 async function playTrick(p){
  trick=[];
  for(let i=0;i<4;i++){turn=(p+i)%4;draw();let c;
   if(turn==0){say('نوبت شماست');c=await new Promise(r=>draw(r,legal(0)))}else{await sleep(550);c=ai(turn)}
   let from=(turn==0?c.el:$('p'+turn)).getBoundingClientRect();
-  H[turn].splice(H[turn].indexOf(c),1);trick.push({p:turn,c});draw();await move($('trick').lastChild,from)}
- let w=best().p;say(`${N[w]} برد`);turn=-1;await sleep(800);
+  H[turn].splice(H[turn].indexOf(c),1);if(trick.length&&eff(c)!=eff(trick[0].c))voids[turn].add(eff(trick[0].c));
+  seen.add(key(c));trick.push({p:turn,c});draw();await move($('trick').lastChild,from);snap()}
+ let w=best().p;say(team(w)?'تیم حریف این دست رو برد':'تیم ما این دست رو برد');turn=-1;await sleep(800);
  let k=team(w),to=$('p'+pileSeat(k)).getBoundingClientRect();
- await Promise.all([...$('trick').children].map(e=>move(e,to,true)));
+ await Promise.all([...$('trick').children].map(e=>move(e,to,true)));snap();
  last=trick;lastWin=w;trick=[];won[k]++;draw();return w;
 }
 const strong=h=>[0,1,2,3].sort((a,b)=>val(h,b)-val(h,a))[0];
@@ -57,7 +119,7 @@ async function hokm(){
  let hakem=Math.random()*4|0;
  while(Math.max(...score)<7){
   let d=deck();H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];lord=hakem;turn=-1;info='';
-  H[hakem]=d.splice(0,5);sort(H[hakem]);say(`حاکم: ${N[hakem]}`);draw();await sleep(900);
+  H[hakem]=d.splice(0,5);sort(H[hakem]);reset();say(`حاکم: ${N[hakem]}`);await deal();draw();await sleep(600);
   trump=await chooseTrump(hakem);
   for(let p=0;p<4;p++){H[p].push(...d.splice(0,13-H[p].length));sort(H[p])}
   let lead=hakem;
@@ -72,7 +134,7 @@ async function shelem(){
  let first=Math.random()*4|0;
  while(Math.max(...score)<1165){
   let d=deck(true);H=[0,1,2,3].map(()=>sort(d.splice(0,12)));trick=[];trump=null;won=[0,0];last=[];info='';turn=-1;
-  let bid=95,boss=null,passed=[],p=first;draw();
+  let bid=95,boss=null,passed=[],p=first;reset();await deal();
   const limit=H.map(h=>{let s=strong(h);return 70+h.filter(c=>c.r==14).length*15+h.filter(c=>c.s==s).length*7+h.filter(c=>c.s==4).length*20});
   while(passed.length<3+(boss==null)){
    if(!passed.includes(p)&&p!==boss){turn=p;draw();let yes=false;
@@ -99,9 +161,15 @@ async function shelem(){
   first=(first+1)%4;
  }
 }
+function setMe(n,a){N[0]=`${a} ${n||'شما'}`;$('nm').value=n;$('av').value=a}
+function profile(){
+ return new Promise(res=>{$('me').showModal();$('me').onclose=()=>{let n=$('nm').value.trim(),a=$('av').value;setMe(n,a);try{localStorage.setItem('me',JSON.stringify([n,a]))}catch{}res()}});
+}
+try{let m=JSON.parse(localStorage.getItem('me'));if(m)setMe(...m)}catch{}
 async function menu(){
  H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];score=[0,0];turn=-1;info='';draw();say('کدام بازی؟');
- game=await ask([['حکم',hokm],['شلم',shelem]]);await game();
+ game=await ask([['حکم',hokm],['شلم',shelem],['اسم و آواتار',null]]);
+ if(!game){await profile();return menu()}await game();
  say(score[0]>score[1]?'شما بازی را بردید!':'حریف بازی را برد');await ask([['بازی جدید',1]]);menu();
 }
 menu();
