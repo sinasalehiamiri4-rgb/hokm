@@ -1,6 +1,6 @@
 const S=['♠','♥','♣','♦'],N=['😎 شما','🤖 حریف راست','🤝 یار شما','👾 حریف چپ'],R={11:'J',12:'Q',13:'K',14:'A'};
 const $=i=>document.getElementById(i),sleep=t=>new Promise(r=>setTimeout(r,t*cfg.speed));
-let live=null,last=[],lastWin=0,lord=0,H=[[],[],[],[]],trump=null,trick=[],turn=-1,score=[0,0],won=[0,0],game,info='';
+let bidding=null,live=null,last=[],lastWin=0,lord=0,H=[[],[],[],[]],trump=null,trick=[],turn=-1,score=[0,0],won=[0,0],game,info='';
 const say=t=>$('msg').textContent=t,team=p=>p%2;
 const eff=c=>c.s==4?trump:c.s;
 const deck=(jokers)=>{let d=jokers?[{s:4,r:15},{s:4,r:16}]:[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});for(let i=d.length-1;i;i--){let j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d};
@@ -30,8 +30,10 @@ function draw(pick,legal,sel=[]){
  $('wus').textContent=`دست: ${won[0]}`;$('wthem').textContent=`دست: ${won[1]}`;
  $('info').textContent=info;drawLive();$('prev').disabled=!last.length;
  for(let p=0;p<4;p++){let e=$('p'+p),k=team(p),n=won[k];e.textContent=`${N[p]} (${H[p].length})`;e.classList.toggle('turn',p==turn);
+  if(bidding&&bidding.said[p]){let s=document.createElement('em');s.className='say'+(bidding.said[p]=='پاس'?' pass':'');s.textContent=bidding.said[p];e.append(s)}
   if(n&&p==pileSeat(k)){let d=document.createElement('div');d.className='pile';d.innerHTML='<i></i>'.repeat(n)+`<b>${k?'تیم حریف':'تیم ما'}: ${n} دست</b>`;e.append(d)}}
  $('trick').replaceChildren(...trick.map(t=>{let e=card(t.c);e.classList.add('s'+t.p);return e}));
+ if(bidding){let d=document.createElement('div');d.id='auction';d.dir='rtl';d.innerHTML=bidding.boss==null?'<small>خواندن شروع شد</small><b>100</b><small>شروع از ۱۰۰ تا ۲۰۰</small>':`<small>${bidding.done?'حاکم شد':'بالاترین خوانده'}</small><b>${bidding.bid}</b><small>${N[bidding.boss]}</small>`;$('trick').append(d)}
  $('hand').style.setProperty('--n',Math.max(H[0].length,2));
  $('hand').replaceChildren(...H[0].map((c,i)=>{let e=card(c,'button'),m=i-(H[0].length-1)/2,step=Math.min(4.5,52/H[0].length);
   e.style.setProperty('--a',m*step+'deg');e.style.setProperty('--y',m*m*step*.22+'px');c.el=e;if(sel.includes(c))e.classList.add('sel');if(pick){e.disabled=legal&&!legal.includes(c);e.onclick=()=>pick(c)}return e}));
@@ -156,14 +158,15 @@ async function shelem(){
  while(Math.max(...score)<cfg.shelem){
   let d=deck(true);H=[0,1,2,3].map(()=>sort(d.splice(0,12)));trick=[];trump=null;won=[0,0];last=[];info='';turn=-1;live=null;
   let bid=95,boss=null,passed=[],p=first;reset();await deal();
-  const limit=H.map(h=>{let s=strong(h);return 70+h.filter(c=>c.r==14).length*15+h.filter(c=>c.s==s).length*7+h.filter(c=>c.s==4).length*20});
+  bidding={said:[],bid,boss};const limit=H.map(h=>{let s=strong(h);return 70+h.filter(c=>c.r==14).length*15+h.filter(c=>c.s==s).length*7+h.filter(c=>c.s==4).length*20});
   while(passed.length<3+(boss==null)){
    if(!passed.includes(p)&&p!==boss){turn=p;draw();let yes=false;
-    if(bid<200){if(p==0){say(boss==null?'خواندن را شروع کنید':`${N[boss]}: ${bid}`);yes=await ask([[`می‌خوانم ${bid+5}`,true],['پاس',false]])}else{await sleep(500);yes=bid+5<=limit[p]}}
-    if(yes){bid+=5;boss=p}else passed.push(p);say(`${N[p]}: ${yes?bid:'پاس'}`)}
+    if(bid<200){if(p==0){say(boss==null?'خواندن را شروع کنید':`${N[boss]}: ${bid}`);yes=await ask([[`می‌خوانم ${bid+5}`,true],['پاس',false]])}else{await sleep(900);yes=bid+5<=limit[p]}}
+    if(yes){bid+=5;boss=p}else passed.push(p);say(`${N[p]}: ${yes?bid:'پاس'}`);bidding.said[p]=yes?String(bid):'پاس';bidding.bid=bid;bidding.boss=boss;draw()}
    p=(p+1)%4;
   }
   if(boss==null){boss=first;bid=100}
+  bidding={said:bidding.said,bid,boss,done:true};turn=-1;draw();say(`${N[boss]} با ${bid} حاکم شد`);await sleep(1800);bidding=null;
   H[boss].push(...d);sort(H[boss]);turn=boss;lord=boss;info=`قرارداد ${bid} (${N[boss]})`;let out=[];
   if(boss==0){
    while(true){say('۶ کارت برای کنار گذاشتن انتخاب کنید');
@@ -187,7 +190,7 @@ function profile(){
 }
 try{let m=JSON.parse(localStorage.getItem('me'));if(m)setMe(...m)}catch{}
 async function menu(){
- live=null;H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];score=[0,0];turn=-1;info='';draw();say('کدام بازی؟');
+ bidding=null;live=null;H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];score=[0,0];turn=-1;info='';draw();say('کدام بازی؟');
  game=await home();await game();
  finish(score[0]>score[1]);say(score[0]>score[1]?'شما بازی را بردید!':'حریف بازی را برد');await ask([['بازی جدید',1]]);menu();
 }
