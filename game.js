@@ -1,6 +1,6 @@
 const S=['♠','♥','♣','♦'],N=['😎 شما','🤖 حریف راست','🤝 یار شما','👾 حریف چپ'],R={11:'J',12:'Q',13:'K',14:'A'};
 const $=i=>document.getElementById(i),sleep=t=>new Promise(r=>setTimeout(r,t*cfg.speed));
-let last=[],lastWin=0,lord=0,H=[[],[],[],[]],trump=null,trick=[],turn=-1,score=[0,0],won=[0,0],game,info='';
+let live=null,last=[],lastWin=0,lord=0,H=[[],[],[],[]],trump=null,trick=[],turn=-1,score=[0,0],won=[0,0],game,info='';
 const say=t=>$('msg').textContent=t,team=p=>p%2;
 const eff=c=>c.s==4?trump:c.s;
 const deck=(jokers)=>{let d=jokers?[{s:4,r:15},{s:4,r:16}]:[];for(let s=0;s<4;s++)for(let r=2;r<15;r++)d.push({s,r});for(let i=d.length-1;i;i--){let j=Math.random()*(i+1)|0;[d[i],d[j]]=[d[j],d[i]]}return d};
@@ -28,7 +28,7 @@ function draw(pick,legal,sel=[]){
  $('us').textContent=score[0];$('them').textContent=score[1];
  $('trump').textContent=trump==null?'؟':S[trump];$('trump').className=trump%2?'red':'';
  $('wus').textContent=`دست: ${won[0]}`;$('wthem').textContent=`دست: ${won[1]}`;
- $('info').textContent=info;$('prev').disabled=!last.length;
+ $('info').textContent=info;drawLive();$('prev').disabled=!last.length;
  for(let p=0;p<4;p++){let e=$('p'+p),k=team(p),n=won[k];e.textContent=`${N[p]} (${H[p].length})`;e.classList.toggle('turn',p==turn);
   if(n&&p==pileSeat(k)){let d=document.createElement('div');d.className='pile';d.innerHTML='<i></i>'.repeat(n)+`<b>${k?'تیم حریف':'تیم ما'}: ${n} دست</b>`;e.append(d)}}
  $('trick').replaceChildren(...trick.map(t=>{let e=card(t.c);e.classList.add('s'+t.p);return e}));
@@ -60,6 +60,16 @@ function move(el,rect,back){
 function showLast(){
  let w=lastWin;$('lastcards').replaceChildren(...last.map(x=>{let d=document.createElement('figure');d.append(card(x.c),N[x.p]+(x.p==w?' 🏆':''));return d}));$('dlg').showModal();
 }
+function drawLive(){
+ $('prog').hidden=!live;if(!live)return;
+ const{a,bid,got}=live,need=[0,0];need[a]=bid;need[1-a]=205-bid;
+ const made=got[a]>=bid,set=got[1-a]>=205-bid;
+ for(let k=0;k<2;k++){
+  const left=Math.max(0,need[k]-got[k]),ok=k==a?made:set,lost=k==a?set:made,us=k?'حریف':'ما';
+  $('box'+k).className=ok?'ok':lost?'lost':'';
+  $('box'+k).innerHTML=`<small>${k==a?`قرارداد ${us}: ${bid}`:`${us} برای منفی زدن`}</small><b>${ok?'✓':lost?'✗':left}</b><small>${ok?(k==a?'قرارداد رسید':'منفی شد'):lost?'دیگه نمی‌شه':'مونده'} · گرفته ${got[k]} از ${need[k]}</small><i style="width:${Math.min(100,got[k]/need[k]*100)}%"></i>`;
+ }
+}
 function ask(opts){return new Promise(res=>$('bar').replaceChildren(...opts.map(([t,v])=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('bar').replaceChildren();res(v)};return b})))}
 const power=(c,lead)=>eff(c)==trump?100+c.r:eff(c)==lead?c.r:0;
 const best=()=>trick.reduce((a,b)=>power(b.c,eff(trick[0].c))>power(a.c,eff(trick[0].c))?b:a);
@@ -76,8 +86,11 @@ function ai(p){
  let L=[...legal(p)].sort((a,b)=>cost(a)-cost(b));
  const cut=s=>foes.some(f=>voids[f].has(s)&&!voids[f].has(trump));
  if(!trick.length){
-  if(trump==null){let s=strong(H[p]);return H[p].filter(c=>c.s==s).sort((a,b)=>b.r-a.r)[0]}
+  if(trump==null){let s=strong(H[p]),m=H[p].filter(c=>c.s==s).sort((a,b)=>b.r-a.r);
+   if(H[p].filter(c=>c.s==4).length==2)return m[0];
+   return m.find(c=>c.r==13||c.r==12)||[...m].reverse().find(c=>!points(c))||m[m.length-1]}
   let sure=L.find(c=>eff(c)!=trump&&isBoss(c,p)&&!cut(eff(c)));if(sure)return sure;
+  if(game==shelem&&team(p)==team(lord)&&L.some(c=>c.s==trump&&c.r==14&&!isBoss(c,p))){let low=L.find(c=>c.s==trump&&(c.r==13||c.r==12));if(low)return low}
   let tr=L.find(c=>eff(c)==trump&&isBoss(c,p));
   if(tr&&team(p)==team(lord)&&!foes.every(f=>voids[f].has(trump)))return tr;
   return L.find(c=>eff(c)!=trump&&voids[mate].has(eff(c))&&!voids[mate].has(trump)&&!pts(c))||L.find(c=>eff(c)!=trump&&!cut(eff(c))&&!pts(c))||L[0];
@@ -90,9 +103,10 @@ function ai(p){
  if(win.length){
   if(last3)return win.sort((a,b)=>(eff(a)==trump)-(eff(b)==trump)||pts(b)-pts(a)||a.r-b.r)[0];
   let sure=win.find(c=>isBoss(c,p));if(sure)return sure;
-  if(trick.length==2||eff(win[0])!=lead)return win[0];
+  let safe=win.filter(c=>!pts(c));
+  if(safe.length&&(trick.length==2||eff(safe[0])!=lead))return trick.length==2?safe.sort((a,b)=>b.r-a.r)[0]:safe[0];
  }
- return L[0];
+ return L.find(c=>!pts(c)||isBoss(c,p))||L[0];
 }
 async function deal(){
  draw();if(calm)return;
@@ -142,7 +156,7 @@ const points=c=>c.r==16?20:c.r==15?15:c.r==14||c.r==10?10:c.r==5?5:0;
 async function shelem(){
  let first=Math.random()*4|0;
  while(Math.max(...score)<cfg.shelem){
-  let d=deck(true);H=[0,1,2,3].map(()=>sort(d.splice(0,12)));trick=[];trump=null;won=[0,0];last=[];info='';turn=-1;
+  let d=deck(true);H=[0,1,2,3].map(()=>sort(d.splice(0,12)));trick=[];trump=null;won=[0,0];last=[];info='';turn=-1;live=null;
   let bid=95,boss=null,passed=[],p=first;reset();await deal();
   const limit=H.map(h=>{let s=strong(h);return 70+h.filter(c=>c.r==14).length*15+h.filter(c=>c.s==s).length*7+h.filter(c=>c.s==4).length*20});
   while(passed.length<3+(boss==null)){
@@ -160,8 +174,8 @@ async function shelem(){
   }else{let s=strong(H[boss]);out=[...H[boss]].sort((a,b)=>(a.s==s||a.s==4)-(b.s==s||b.s==4)||points(a)-points(b)||a.r-b.r).slice(0,6)}
   H[boss]=H[boss].filter(c=>!out.includes(c));
   let got=[0,0],lead=boss;
-  got[team(boss)]=5+out.reduce((v,c)=>v+points(c),0);
-  while(H[0].length){lead=await playTrick(lead);let t=team(lead);got[t]+=5+last.reduce((v,x)=>v+points(x.c),0)}
+  got[team(boss)]=5+out.reduce((v,c)=>v+points(c),0);live={a:team(boss),bid,got};draw();
+  while(H[0].length){lead=await playTrick(lead);let t=team(lead);got[t]+=5+last.reduce((v,x)=>v+points(x.c),0);draw()}
   let a=team(boss),b=1-a,res;
   if(won[a]==12)res=400;else if(got[a]>=bid)res=got[a];else res=got[a]<got[b]?-2*bid:-bid;
   score[a]+=res;score[b]+=got[b];record(a?got[b]:res,a?res:got[b]);if(a?res<0:res>0)party(res==400?'🎉 شلم!':'👏 این دور مال شما!');draw();
@@ -175,7 +189,7 @@ function profile(){
 }
 try{let m=JSON.parse(localStorage.getItem('me'));if(m)setMe(...m)}catch{}
 async function menu(){
- H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];score=[0,0];turn=-1;info='';draw();say('کدام بازی؟');
+ live=null;H=[[],[],[],[]];trick=[];trump=null;won=[0,0];last=[];score=[0,0];turn=-1;info='';draw();say('کدام بازی؟');
  game=await home();await game();
  finish(score[0]>score[1]);say(score[0]>score[1]?'شما بازی را بردید!':'حریف بازی را برد');await ask([['بازی جدید',1]]);menu();
 }
