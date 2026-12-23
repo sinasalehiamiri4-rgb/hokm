@@ -61,13 +61,11 @@ function showLast(){
  let w=lastWin;$('lastcards').replaceChildren(...last.map(x=>{let d=document.createElement('figure');d.append(card(x.c),N[x.p]+(x.p==w?' 🏆':''));return d}));$('dlg').showModal();
 }
 function drawLive(){
- $('prog').hidden=!live;if(!live)return;
- const{a,bid,got}=live,need=[0,0];need[a]=bid;need[1-a]=205-bid;
- const made=got[a]>=bid,set=got[1-a]>=205-bid;
  for(let k=0;k<2;k++){
-  const left=Math.max(0,need[k]-got[k]),ok=k==a?made:set,lost=k==a?set:made,us=k?'حریف':'ما';
-  $('box'+k).className=ok?'ok':lost?'lost':'';
-  $('box'+k).innerHTML=`<small>${k==a?`قرارداد ${us}: ${bid}`:`${us} برای منفی زدن`}</small><b>${ok?'✓':lost?'✗':left}</b><small>${ok?(k==a?'قرارداد رسید':'منفی شد'):lost?'دیگه نمی‌شه':'مونده'} · گرفته ${got[k]} از ${need[k]}</small><i style="width:${Math.min(100,got[k]/need[k]*100)}%"></i>`;
+  const box=$('box'+k);box.hidden=!live;if(!live)continue;
+  const{a,bid,got}=live,need=k==a?bid:205-bid,ok=got[k]>=need,lost=got[1-k]>=(k==a?205-bid:bid);
+  box.className='prog'+(ok?' ok':lost?' lost':'');
+  box.innerHTML=`<i><u style="width:${Math.min(100,got[k]/need*100)}%"></u></i>`+(ok?(k==a?'رسید ✓':'منفی شد ✓'):lost?'✗':`${need-got[k]} ${k==a?'تا قرارداد':'تا منفی'}`);
  }
 }
 function ask(opts){return new Promise(res=>$('bar').replaceChildren(...opts.map(([t,v])=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{$('bar').replaceChildren();res(v)};return b})))}
