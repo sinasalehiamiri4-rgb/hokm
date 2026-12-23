@@ -1,7 +1,7 @@
 <!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>حکم و شلم</title><meta name="theme-color" content="#123f4a">
-<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700&display=swap"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0}
 body{font-family:Vazirmatn,Tahoma,sans-serif;background:#123f4a;color:#f3ead3;height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom);overflow:hidden}
@@ -43,11 +43,61 @@ header small.n{display:block;font-size:12px}
 input,select{font:inherit;padding:8px;border-radius:8px;margin-bottom:8px}
 .card{padding:0;font-family:Georgia,serif}.card svg{width:100%;height:100%;pointer-events:none}
 :root{--w:clamp(48px,min(13vw,11vh),84px)}
+.card img{width:100%;height:100%;border-radius:7px;pointer-events:none}
+body{--felt:#1d8a72;--back:#b3202e}
+#table::before{background:radial-gradient(var(--felt),color-mix(in srgb,var(--felt) 60%,#000))}
+.pile i,.fly{background:repeating-linear-gradient(45deg,var(--back) 0 3px,color-mix(in srgb,var(--back) 70%,#000) 3px 6px)}
+.tool,#snd,#prev{background:none;color:inherit;border:1px solid #c9a44c;border-radius:8px;padding:6px 10px}
+#sub{gap:4px}select,input{background:#fffaf0;color:#171717}
+#home{position:fixed;inset:0;z-index:10;display:flex;overflow:auto;padding:16px;background:#123f4a}#home[hidden]{display:none}
+.glass{background:#0c2d36;border:3px double #c9a44c;margin:auto;width:min(100%,340px);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:10px;text-align:center}
+h1 span{color:#e0525f}#home button,dialog button{min-height:44px;border-radius:12px;padding:8px 20px}
+dialog{min-width:260px}#home button,dialog button{background:#c9a44c;color:#102c33;border:0;font-weight:bold}label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}option{color:#000}
+table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border-bottom:1px solid #ffffff30;padding:4px 10px}
+.cheer{position:fixed;top:38%;left:0;right:0;text-align:center;font-size:clamp(28px,9vw,56px);font-weight:bold;text-shadow:0 4px 16px #000;z-index:20;pointer-events:none}
+.conf{position:fixed;top:-12px;width:8px;height:12px;z-index:19;pointer-events:none}
+/* elegant */
+body{background:radial-gradient(ellipse at 50% 0,#1d2633,#0b0e13 70%);color:#eee6d3}
+header{background:#141a23;border:1px solid #d4b06a55;border-radius:18px;box-shadow:0 8px 24px #0006;padding:6px}
+header b,.turn,.pile b{color:#e7c57d}
+#sub{margin:8px auto;flex-wrap:wrap}nav{display:flex;gap:6px;margin-inline-start:auto}
+nav button,#snd,#prev,.tool{min-width:40px;height:36px;background:#141a23;border:1px solid #d4b06a55;border-radius:10px;color:#eee6d3}
+#table{margin-bottom:6px}
+#table::before{transform:none;border:1px solid #d4b06a;border-radius:36px;box-shadow:inset 0 0 0 6px #0b0e1366,inset 0 0 0 7px #d4b06a55,inset 0 0 60px #0008,0 10px 30px #0008}
+#msg{margin-top:6px;min-height:2.4em}
+.card{box-shadow:0 3px 10px #0008}
+#hand{direction:ltr;padding:12px 0 8px}
+#hand{gap:0;row-gap:4px}#hand .card:disabled{opacity:1;filter:brightness(.6)}
+#hand .card+.card{margin-left:calc(-1 * max(0px,(13 * var(--w) - min(100vw,900px) + 28px) / 12))}
+#home{background:radial-gradient(ellipse at 50% 20%,#1d2633,#0b0e13 75%)}
+.glass{background:#141a23;border:1px solid #d4b06a;box-shadow:0 20px 60px #000a}
+dialog{background:#141a23;border:1px solid #d4b06a88;border-radius:20px;color:#eee6d3;max-width:min(94vw,460px)}
+#home button,dialog button,#bar button{background:transparent;color:#e7c57d;border:1px solid #d4b06a88;border-radius:12px;font-weight:bold}
+#home #g-hokm,#home #g-shelem,#bar button:first-child,#sum button{background:linear-gradient(#ebcf92,#c49d55);color:#15110a}
+#sum{width:min(94vw,460px);max-height:92dvh}#tricks{max-height:42dvh;overflow:auto;margin-bottom:12px}
+#tricks section{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-top:1px solid #d4b06a33;padding:6px 0}
+#tricks h4{grid-column:1/-1;font-size:12px}#tricks figure{--w:40px;font-size:10px;opacity:.65}#tricks figure.won{opacity:1;color:#e7c57d}
+header{width:calc(100% - 52px);margin-inline:52px auto}
+#more{position:fixed;right:6px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:8}
+#more summary{list-style:none;cursor:pointer;width:42px;height:42px;display:grid;place-items:center;font-size:22px;border-radius:12px;background:#0c2d36;border:1px solid #c9a44c}
+#more summary::-webkit-details-marker{display:none}
+#more div{position:absolute;right:0;top:48px;display:flex;flex-direction:column;gap:6px;min-width:180px;padding:8px;background:#0c2d36;border:2px solid #c9a44c;border-radius:14px;box-shadow:0 8px 24px #0009}
+#more div button{min-height:42px;text-align:right;padding:6px 12px;border-radius:10px;border:0;background:#ffffff14;color:inherit}
+#sub{min-height:36px}
 </style></head><body>
+<details id="more"><summary aria-label="منو">☰</summary><div onclick="more.open=false">
+<button id="snd" onclick="mute=!mute;this.textContent=mute?'🔇 صدا خاموش':'🔊 صدا روشن';snap()">🔊 صدا روشن</button>
+<button onclick="openScores()">📊 جدول امتیازات</button>
+<button onclick="el('quit').showModal()">🚪 خروج به منو</button></div></details>
 <header><div>ما<b id="us">0</b><small class="n" id="wus"></small></div><div id="circle"><small>حکم</small><span id="trump">؟</span></div><div>حریف<b id="them">0</b><small class="n" id="wthem"></small></div></header>
-<div id="sub"><span id="info"></span><button id="snd" onclick="mute=!mute;this.textContent=mute?'🔇':'🔊'" aria-label="صدا">🔊</button><button id="prev" onclick="showLast()" disabled>دست قبل</button></div>
+<div id="sub"><span id="info"></span><nav><button id="prev" onclick="showLast()" disabled>دست قبل</button></nav></div>
 <dialog id="dlg"><div id="lastcards"></div><form method="dialog"><button>بستن</button></form></dialog>
 <main id="table" dir="ltr"><div class="p" id="p2" style="grid-area:t"></div><div class="p" id="p3" style="grid-area:l"></div><div id="trick" dir="ltr"></div><div class="p" id="p1" style="grid-area:r"></div><div class="p" id="p0" style="grid-area:me"></div></main>
 <div id="msg" aria-live="polite"></div><div id="bar"></div><div id="hand" dir="ltr"></div>
 <dialog id="me"><form method="dialog"><p>اسم و آواتار</p><input id="nm" maxlength="12" placeholder="اسم شما"> <select id="av"><option>😎</option><option>🦁</option><option>🐺</option><option>🦊</option><option>🐯</option><option>👑</option><option>🧔</option><option>👩</option></select> <button>ذخیره</button></form></dialog>
-<script src="game.js"></script></body></html>
+<div id="home" hidden><div class="glass"><h1>♠ <span>♥</span><br>حکم و شلم</h1><button id="g-hokm">بازی حکم</button><button id="g-shelem">بازی شلم</button><button onclick="profile()">اسم و آواتار</button><button onclick="openScores()">جدول امتیازات</button><button onclick="openSettings()">تنظیمات</button></div></div>
+<dialog id="set"><h3>تنظیمات</h3><label>سرعت<select id="c-speed" onchange="setCfg('speed',this.value)"><option value="1.6">آروم</option><option value="1">معمولی</option><option value="0.5">تند</option></select></label><label>رنگ میز<select id="c-felt" onchange="setCfg('felt',this.value)"><option value="#1d8a72">سبز</option><option value="#2467b0">آبی</option><option value="#6a3fa0">بنفش</option><option value="#a03a4a">زرشکی</option></select></label><label>پشت کارت<select id="c-back" onchange="setCfg('back',this.value)"><option value="#b3202e">قرمز</option><option value="#1f4e9c">آبی</option><option value="#222222">مشکی</option></select></label><label>پایان حکم<select id="c-hokm" onchange="setCfg('hokm',this.value)"><option value="3">3</option><option value="5">5</option><option value="7">7</option></select></label><label>پایان شلم<select id="c-shelem" onchange="setCfg('shelem',this.value)"><option value="500">500</option><option value="800">800</option><option value="1165">1165</option></select></label><form method="dialog"><button>بستن</button></form></dialog>
+<dialog id="tbl"><h3>جدول امتیازات</h3><table><thead><tr><th>دور</th><th>ما</th><th>حریف</th></tr></thead><tbody id="rows"></tbody></table><p id="stat"></p><form method="dialog"><button>بستن</button></form></dialog>
+<dialog id="quit"><p>از این بازی خارج می‌شی؟ پیشرفتش ذخیره نمی‌شه.</p><button onclick="location.reload()">خروج</button><form method="dialog"><button>بستن</button></form></dialog>
+<dialog id="sum"><h3 id="sumtitle"></h3><table><thead><tr><th>دور</th><th>ما</th><th>حریف</th></tr></thead><tbody id="sumrows"></tbody></table><div id="tricks"></div><form method="dialog"><button>دور بعد</button></form></dialog>
+<script src="ui.js"></script><script src="faces.js"></script><script src="game.js"></script></body></html>
